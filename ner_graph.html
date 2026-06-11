@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NER 实体关系图谱</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    overflow: hidden;
+    height: 100vh;
+}
+#header {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+    z-index: 100; text-align: center; pointer-events: none;
+}
+#header h1 {
+    font-size: 22px; font-weight: 300; letter-spacing: 4px;
+    color: rgba(255,255,255,0.85); text-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+#header p {
+    font-size: 13px; color: rgba(255,255,255,0.35);
+    margin-top: 4px; letter-spacing: 2px;
+}
+#stats {
+    position: fixed; bottom: 30px; left: 30px; z-index: 100;
+    font-size: 12px; color: rgba(255,255,255,0.25); line-height: 1.8;
+    pointer-events: none;
+}
+#legend {
+    position: fixed; bottom: 30px; right: 30px; z-index: 100;
+    font-size: 12px; pointer-events: none;
+}
+#legend .item {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+    color: rgba(255,255,255,0.45); justify-content: flex-end;
+}
+#legend .dot { width: 10px; height: 10px; border-radius: 50%; }
+#tooltip {
+    position: fixed; display: none;
+    background: rgba(20,20,35,0.92);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 12px 16px; font-size: 13px;
+    pointer-events: none; z-index: 200; backdrop-filter: blur(8px);
+    min-width: 140px;
+}
+#tooltip .name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+#tooltip .detail { color: rgba(255,255,255,0.5); font-size: 12px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div id="header">
+    <h1>俄乌冲突推文实体关系图谱</h1>
+    <p>Hugging Face NER | 共现分析</p>
+</div>
+
+<div id="stats">
+    41 个实体 | 143 条关系<br>
+    采样 299 条推文
+</div>
+
+<div id="legend">
+    <div class="item"><span class="dot" style="background:#4CAF50"></span> LOC 地点</div>
+    <div class="item"><span class="dot" style="background:#2196F3"></span> ORG 组织</div>
+    <div class="item"><span class="dot" style="background:#FF5722"></span> PER 人物</div>
+    <div class="item"><span class="dot" style="background:#9C27B0"></span> MISC 杂项</div>
+</div>
+
+<div id="tooltip"></div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+const data = {"nodes": [{"id": "Russia", "type": "LOC", "freq": 67}, {"id": "kraine", "type": "LOC", "freq": 27}, {"id": "Crimea", "type": "LOC", "freq": 13}, {"id": "nsky", "type": "PER", "freq": 3}, {"id": "Attaсk", "type": "ORG", "freq": 8}, {"id": "ριμεα", "type": "LOC", "freq": 5}, {"id": "υκρανια", "type": "LOC", "freq": 5}, {"id": "Ukrainska Pravda", "type": "ORG", "freq": 3}, {"id": "India", "type": "LOC", "freq": 3}, {"id": "sia", "type": "LOC", "freq": 5}, {"id": "China", "type": "LOC", "freq": 13}, {"id": "Afghanistan", "type": "LOC", "freq": 5}, {"id": "Putin", "type": "PER", "freq": 27}, {"id": "Europa", "type": "LOC", "freq": 5}, {"id": "Ke", "type": "LOC", "freq": 3}, {"id": "ussiaW", "type": "ORG", "freq": 3}, {"id": "Poland", "type": "LOC", "freq": 6}, {"id": "ele", "type": "PER", "freq": 4}, {"id": "tah", "type": "LOC", "freq": 3}, {"id": "Ukrainian", "type": "MISC", "freq": 9}, {"id": "Germany", "type": "LOC", "freq": 3}, {"id": "Taiwan", "type": "LOC", "freq": 4}, {"id": "USA", "type": "LOC", "freq": 10}, {"id": "kra", "type": "LOC", "freq": 12}, {"id": "Ukraine", "type": "LOC", "freq": 91}, {"id": "US", "type": "LOC", "freq": 6}, {"id": "Odessa", "type": "LOC", "freq": 3}, {"id": "weden", "type": "LOC", "freq": 3}, {"id": "FBI", "type": "ORG", "freq": 5}, {"id": "rimea", "type": "LOC", "freq": 3}, {"id": "New Voice of Ukraine", "type": "ORG", "freq": 5}, {"id": "ureMichigan", "type": "LOC", "freq": 3}, {"id": "American", "type": "MISC", "freq": 3}, {"id": "Europe", "type": "LOC", "freq": 8}, {"id": "UN", "type": "ORG", "freq": 6}, {"id": "iaW", "type": "ORG", "freq": 4}, {"id": "NATO", "type": "ORG", "freq": 4}, {"id": "Russians", "type": "MISC", "freq": 7}, {"id": "RussiaW", "type": "ORG", "freq": 3}, {"id": "Be", "type": "LOC", "freq": 3}, {"id": "Russian", "type": "MISC", "freq": 32}], "edges": [{"source": "Russian", "target": "Ukraine", "weight": 19}, {"source": "Ukraine", "target": "Ukrainska Pravda", "weight": 3}, {"source": "Ukraine", "target": "Ukrainian", "weight": 6}, {"source": "Crimea", "target": "Russian", "weight": 4}, {"source": "Putin", "target": "Russian", "weight": 5}, {"source": "Crimea", "target": "Ukraine", "weight": 9}, {"source": "Crimea", "target": "Putin", "weight": 4}, {"source": "Putin", "target": "Ukraine", "weight": 15}, {"source": "Russian", "target": "Ukrainian", "weight": 4}, {"source": "China", "target": "India", "weight": 2}, {"source": "India", "target": "Russia", "weight": 2}, {"source": "India", "target": "Ukraine", "weight": 2}, {"source": "China", "target": "USA", "weight": 6}, {"source": "China", "target": "Russia", "weight": 12}, {"source": "China", "target": "Ukraine", "weight": 3}, {"source": "China", "target": "Putin", "weight": 3}, {"source": "Russia", "target": "USA", "weight": 5}, {"source": "USA", "target": "Ukraine", "weight": 2}, {"source": "Putin", "target": "USA", "weight": 2}, {"source": "Russia", "target": "Ukraine", "weight": 31}, {"source": "Putin", "target": "Russia", "weight": 11}, {"source": "American", "target": "Crimea", "weight": 2}, {"source": "UN", "target": "Ukraine", "weight": 5}, {"source": "Attaсk", "target": "Ukraine", "weight": 8}, {"source": "Russia", "target": "Russian", "weight": 11}, {"source": "Europa", "target": "Europe", "weight": 4}, {"source": "Europe", "target": "Germany", "weight": 2}, {"source": "Europe", "target": "weden", "weight": 3}, {"source": "Europe", "target": "kraine", "weight": 5}, {"source": "Europe", "target": "Ke", "weight": 2}, {"source": "Europe", "target": "ureMichigan", "weight": 3}, {"source": "Europa", "target": "Germany", "weight": 2}, {"source": "Europa", "target": "weden", "weight": 3}, {"source": "Europa", "target": "kraine", "weight": 4}, {"source": "Europa", "target": "Ke", "weight": 2}, {"source": "Europa", "target": "ureMichigan", "weight": 3}, {"source": "Germany", "target": "weden", "weight": 2}, {"source": "Germany", "target": "kraine", "weight": 2}, {"source": "Germany", "target": "Ke", "weight": 2}, {"source": "Germany", "target": "ureMichigan", "weight": 2}, {"source": "kraine", "target": "weden", "weight": 3}, {"source": "Ke", "target": "weden", "weight": 2}, {"source": "ureMichigan", "target": "weden", "weight": 3}, {"source": "Ke", "target": "kraine", "weight": 2}, {"source": "kraine", "target": "ureMichigan", "weight": 3}, {"source": "Ke", "target": "ureMichigan", "weight": 2}, {"source": "Russian", "target": "Russians", "weight": 2}, {"source": "Russia", "target": "Ukrainian", "weight": 2}, {"source": "Russians", "target": "Ukraine", "weight": 5}, {"source": "Russia", "target": "Russians", "weight": 4}, {"source": "Crimea", "target": "Russia", "weight": 5}, {"source": "Putin", "target": "kra", "weight": 2}, {"source": "Afghanistan", "target": "Ukraine", "weight": 2}, {"source": "China", "target": "NATO", "weight": 3}, {"source": "NATO", "target": "USA", "weight": 3}, {"source": "kraine", "target": "tah", "weight": 3}, {"source": "Russia", "target": "kraine", "weight": 7}, {"source": "Russia", "target": "UN", "weight": 2}, {"source": "New Voice of Ukraine", "target": "Russia", "weight": 4}, {"source": "Russia", "target": "ussiaW", "weight": 2}, {"source": "Attaсk", "target": "Russia", "weight": 5}, {"source": "New Voice of Ukraine", "target": "ussiaW", "weight": 2}, {"source": "New Voice of Ukraine", "target": "Ukraine", "weight": 5}, {"source": "Attaсk", "target": "New Voice of Ukraine", "weight": 5}, {"source": "Ukraine", "target": "ussiaW", "weight": 3}, {"source": "Attaсk", "target": "ussiaW", "weight": 2}, {"source": "Russia", "target": "RussiaW", "weight": 2}, {"source": "New Voice of Ukraine", "target": "RussiaW", "weight": 3}, {"source": "RussiaW", "target": "Ukraine", "weight": 3}, {"source": "Attaсk", "target": "RussiaW", "weight": 3}, {"source": "US", "target": "Ukraine", "weight": 4}, {"source": "New Voice of Ukraine", "target": "Russians", "weight": 2}, {"source": "RussiaW", "target": "Russians", "weight": 2}, {"source": "Attaсk", "target": "Russians", "weight": 2}, {"source": "kra", "target": "kraine", "weight": 4}, {"source": "Russia", "target": "US", "weight": 2}, {"source": "Poland", "target": "Putin", "weight": 2}, {"source": "Europe", "target": "Russia", "weight": 4}, {"source": "Afghanistan", "target": "Russia", "weight": 2}, {"source": "NATO", "target": "Russia", "weight": 3}, {"source": "Russia", "target": "Taiwan", "weight": 2}, {"source": "Odessa", "target": "Russia", "weight": 2}, {"source": "Poland", "target": "Russia", "weight": 3}, {"source": "Europe", "target": "USA", "weight": 2}, {"source": "Afghanistan", "target": "USA", "weight": 2}, {"source": "Taiwan", "target": "USA", "weight": 2}, {"source": "Odessa", "target": "USA", "weight": 2}, {"source": "Poland", "target": "USA", "weight": 2}, {"source": "Afghanistan", "target": "Europe", "weight": 2}, {"source": "Europe", "target": "NATO", "weight": 2}, {"source": "China", "target": "Europe", "weight": 3}, {"source": "Europe", "target": "Taiwan", "weight": 2}, {"source": "Europe", "target": "Odessa", "weight": 2}, {"source": "Europe", "target": "Poland", "weight": 5}, {"source": "Afghanistan", "target": "NATO", "weight": 2}, {"source": "Afghanistan", "target": "China", "weight": 2}, {"source": "Afghanistan", "target": "Taiwan", "weight": 2}, {"source": "Afghanistan", "target": "Odessa", "weight": 2}, {"source": "Afghanistan", "target": "Poland", "weight": 2}, {"source": "NATO", "target": "Taiwan", "weight": 2}, {"source": "NATO", "target": "Odessa", "weight": 2}, {"source": "NATO", "target": "Poland", "weight": 2}, {"source": "China", "target": "Taiwan", "weight": 2}, {"source": "China", "target": "Odessa", "weight": 2}, {"source": "China", "target": "Poland", "weight": 2}, {"source": "Odessa", "target": "Taiwan", "weight": 2}, {"source": "Poland", "target": "Taiwan", "weight": 2}, {"source": "Odessa", "target": "Poland", "weight": 2}, {"source": "Russia", "target": "kra", "weight": 3}, {"source": "Be", "target": "kra", "weight": 3}, {"source": "Be", "target": "kraine", "weight": 3}, {"source": "Be", "target": "Russia", "weight": 3}, {"source": "ele", "target": "nsky", "weight": 3}, {"source": "Ukraine", "target": "ele", "weight": 2}, {"source": "Ukraine", "target": "nsky", "weight": 2}, {"source": "Russia", "target": "ele", "weight": 2}, {"source": "Russia", "target": "nsky", "weight": 2}, {"source": "Taiwan", "target": "kraine", "weight": 2}, {"source": "Poland", "target": "kraine", "weight": 4}, {"source": "Europe", "target": "tah", "weight": 2}, {"source": "Europa", "target": "Poland", "weight": 3}, {"source": "Europa", "target": "tah", "weight": 2}, {"source": "Poland", "target": "weden", "weight": 2}, {"source": "Poland", "target": "ureMichigan", "weight": 2}, {"source": "Poland", "target": "tah", "weight": 2}, {"source": "tah", "target": "weden", "weight": 2}, {"source": "tah", "target": "ureMichigan", "weight": 2}, {"source": "Ukraine", "target": "iaW", "weight": 4}, {"source": "kraine", "target": "υκρανια", "weight": 2}, {"source": "sia", "target": "υκρανια", "weight": 4}, {"source": "ριμεα", "target": "υκρανια", "weight": 4}, {"source": "kraine", "target": "sia", "weight": 2}, {"source": "kraine", "target": "ριμεα", "weight": 2}, {"source": "sia", "target": "ριμεα", "weight": 5}, {"source": "Ukraine", "target": "sia", "weight": 3}, {"source": "Ukraine", "target": "ριμεα", "weight": 3}, {"source": "Ukraine", "target": "υκρανια", "weight": 3}, {"source": "rimea", "target": "υκρανια", "weight": 3}, {"source": "Ukraine", "target": "rimea", "weight": 2}, {"source": "rimea", "target": "sia", "weight": 3}, {"source": "rimea", "target": "ριμεα", "weight": 3}, {"source": "Europe", "target": "Ukraine", "weight": 2}, {"source": "FBI", "target": "USA", "weight": 2}], "typeColors": {"LOC": "#4CAF50", "ORG": "#2196F3", "PER": "#FF5722", "MISC": "#9C27B0"}};
+
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const svg = d3.select("body")
+    .append("svg")
+    .attr("width", width)
+    .attr("height", height)
+    .style("position", "fixed")
+    .style("top", 0)
+    .style("left", 0);
+
+const g = svg.append("g");
+
+svg.call(d3.zoom()
+    .scaleExtent([0.1, 8])
+    .on("zoom", (event) => g.attr("transform", event.transform))
+);
+
+const simulation = d3.forceSimulation(data.nodes)
+    .force("link", d3.forceLink(data.edges).id(function(d) { return d.id; }).distance(100).strength(0.25))
+    .force("charge", d3.forceManyBody().strength(-150))
+    .force("center", d3.forceCenter(width / 2, height / 2));
+
+const link = g.append("g")
+    .selectAll("line")
+    .data(data.edges)
+    .join("line")
+    .attr("stroke", "rgba(255,255,255,0.06)")
+    .attr("stroke-width", function(d) { return Math.min(Math.sqrt(d.weight) * 0.8, 4); });
+
+const node = g.append("g")
+    .selectAll("g")
+    .data(data.nodes)
+    .join("g")
+    .call(d3.drag()
+        .on("start", function(event, d) { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on("drag", function(event, d) { d.fx = event.x; d.fy = event.y; })
+        .on("end", function(event, d) { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; })
+    );
+
+node.append("circle")
+    .attr("r", function(d) { return 5 + Math.sqrt(d.freq) * 1.5; })
+    .attr("fill", function(d) { return data.typeColors[d.type] || '#607D8B'; })
+    .attr("stroke", "rgba(255,255,255,0.15)")
+    .attr("stroke-width", 1)
+    .style("cursor", "pointer");
+
+node.append("text")
+    .text(function(d) { return d.id; })
+    .attr("dx", 10)
+    .attr("dy", 4)
+    .attr("font-size", function(d) { return 10 + Math.sqrt(d.freq) * 0.6; })
+    .attr("fill", "rgba(255,255,255,0.7)")
+    .style("pointer-events", "none");
+
+const tooltip = d3.select("#tooltip");
+
+node.on("mouseenter", function(event, d) {
+    link.attr("stroke", function(e) {
+        return (e.source.id === d.id || e.target.id === d.id) ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.04)";
+    }).attr("stroke-width", function(e) {
+        return (e.source.id === d.id || e.target.id === d.id) ? Math.min(Math.sqrt(e.weight) * 1.2, 5) : Math.min(Math.sqrt(e.weight) * 0.8, 4);
+    });
+    node.attr("opacity", function(n) {
+        if (n.id === d.id) return 1;
+        for (var i = 0; i < data.edges.length; i++) {
+            var e = data.edges[i];
+            if ((e.source.id === n.id || e.target.id === n.id) && (e.source.id === d.id || e.target.id === d.id)) return 1;
+        }
+        return 0.2;
+    });
+    var connections = 0;
+    for (var i = 0; i < data.edges.length; i++) {
+        var e = data.edges[i];
+        if (e.source.id === d.id || e.target.id === d.id) connections++;
+    }
+    tooltip.style("display", "block")
+        .style("left", (event.clientX + 15) + "px")
+        .style("top", (event.clientY - 10) + "px")
+        .html(
+            '<div class="name" style="color:' + (data.typeColors[d.type] || '#607D8B') + '">' + d.id + '</div>' +
+            '<div class="detail">类型: ' + d.type + '<br>出现: ' + d.freq + ' 次<br>关联: ' + connections + ' 个实体</div>'
+        );
+})
+.on("mouseleave", function() {
+    link.attr("stroke", "rgba(255,255,255,0.06)")
+       .attr("stroke-width", function(d) { return Math.min(Math.sqrt(d.weight) * 0.8, 4); });
+    node.attr("opacity", 1);
+    tooltip.style("display", "none");
+});
+
+simulation.on("tick", function() {
+    link
+        .attr("x1", function(d) { return d.source.x; })
+        .attr("y1", function(d) { return d.source.y; })
+        .attr("x2", function(d) { return d.target.x; })
+        .attr("y2", function(d) { return d.target.y; });
+    node.attr("transform", function(d) { return "translate(" + d.x + "," + d.y + ")"; });
+});
+</script>
+</body>
+</html>
