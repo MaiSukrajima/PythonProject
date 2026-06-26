@@ -1,0 +1,15 @@
+﻿id,type,freq,avgSentiment,sentimentColor,posCount,negCount,neutralCount
+uss,LOC,17,-0.65,"rgb(82,25,25)",0,8,9
+ian,MISC,16,-0.31,"rgb(39,12,12)",1,3,12
+eli,PER,9,-0.22,"rgb(28,8,8)",1,4,4
+herson,LOC,9,-0.33,"rgb(42,13,13)",0,2,7
+za,PER,6,0.33,"rgb(13,209,13)",2,2,2
+ma,LOC,6,-0.5,"rgb(63,20,20)",0,3,3
+lad,PER,5,-0.2,"rgb(25,7,7)",0,1,4
+donetsk,LOC,5,0.0,"rgb(0,200,0)",0,0,5
+done,MISC,4,0.25,"rgb(10,206,10)",1,0,3
+ry,LOC,3,-1.0,"rgb(127,40,40)",0,3,0
+im,PER,3,0.0,"rgb(0,200,0)",0,0,3
+cha,PER,3,0.0,"rgb(0,200,0)",1,1,1
+tsk,LOC,3,0.0,"rgb(0,200,0)",0,0,3
+ivka,LOC,3,0.0,"rgb(0,200,0)",0,0,3

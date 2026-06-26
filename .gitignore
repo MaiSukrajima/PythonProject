@@ -1,5 +1,11 @@
-﻿*.csv
-*.xlsx
+﻿# Project data files - allow output folders
+# 王绍飞_产出/* - allow all
+# 王绍飞_产出_v2/* - allow all
+# 王绍飞_产出_v3/* - allow all
+
+# General exclusions
 __pycache__/
 .venv/
 .DS_Store
+*.egg-info/
+node_modules/

@@ -5,6 +5,9 @@
 import sys, io  # sys是系统模块，io是输入输出模块，用于处理编码
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')  # 设置控制台输出为UTF-8编码，避免中文乱码
 
+import os  # os模块用于设置环境变量
+os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'  # 使用国内HF镜像（解决连接超时）
+
 import pandas as pd  # pandas是处理表格数据的库，类似于Excel但可以用代码操作
 import re  # re是正则表达式库，用于处理文本匹配和替换
 from collections import Counter  # Counter用于统计元素出现次数
@@ -14,7 +17,7 @@ import time  # time库用于计算程序运行时间
 
 # ─────── 配置 ───────
 CSV_PATH = r'C:\Users\葉\Desktop\_Python课设\0819_UkraineCombinedTweetsDeduped.csv'  # 原始推文数据文件路径（r前缀表示原始字符串，避免转义）
-SAMPLE_SIZE = None  # None = 全量处理, 数字 = 只处理前N条（用于测试）
+SAMPLE_SIZE = 300  # None = 全量处理, 数字 = 只处理前N条（用于测试）
 OUTPUT_PATH = r'C:\Users\葉\Desktop\_Python课设\ner_results.csv'  # 结果输出文件路径
 
 # 英文模型 (dslim/bert-base-NER) - 专门针对英文的命名实体识别模型，精度高
@@ -30,7 +33,7 @@ def clean_text(text):
     text = re.sub(r'\s+', ' ', text)  # 用正则把多个空格替换为单个空格
     return text.strip()[:2000]  # strip()去除首尾空格，[:2000]限制文本最长2000字符
 
-# ─────── 实体合并 ───────（此行仅为分隔注释，实际为空行）
+# ─────── 实体合并 ───────（此行仅为分隔注释）
 
 # ─────── 主流程函数 ───────
 def main():  # main是程序入口函数
@@ -82,6 +85,7 @@ def main():  # main是程序入口函数
         
         for ent in ents:  # 遍历每个提取到的实体
             results.append({  # 向results列表添加一个字典
+                'tweet_id': idx,  # 推文唯一ID（DataFrame行号），下游共现分析用
                 'entity': ent['word'].replace('##', ''),  # ent['word']是实体文本，replace('##','')去除BERT的token标记
                 'type': ent['entity_group'],  # ent['entity_group']是实体类型（如PER=人名，ORG=组织等）
                 'language': lang,  # 记录该实体来自哪种语言

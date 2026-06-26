@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NER 情感增强实体关系图谱</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    overflow: hidden;
+    height: 100vh;
+}
+#header {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 100; text-align: center; pointer-events: none;
+}
+#header h1 { font-size: 20px; font-weight: 300; letter-spacing: 3px;
+    color: rgba(255,255,255,0.85); text-shadow: 0 0 20px rgba(0,0,0,0.5); }
+#header p { font-size: 12px; color: rgba(255,255,255,0.3); margin-top: 3px; }
+#stats {
+    position: fixed; bottom: 25px; left: 25px; z-index: 100;
+    font-size: 11px; color: rgba(255,255,255,0.2); line-height: 1.7;
+    pointer-events: none;
+}
+#legend {
+    position: fixed; bottom: 25px; right: 25px; z-index: 100;
+    font-size: 11px;
+}
+#legend .item { display: flex; align-items: center; gap: 6px; margin-bottom: 2px;
+    color: rgba(255,255,255,0.35); justify-content: flex-end; }
+#legend .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+#sentiment-legend {
+    position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); z-index: 100;
+    font-size: 11px; color: rgba(255,255,255,0.3);
+    display: flex; align-items: center; gap: 8px; pointer-events: none;
+}
+#sentiment-bar {
+    width: 120px; height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, #e53935, #9e9e9e, #66bb6a);
+}
+
+#tooltip {
+    position: fixed; display: none;
+    background: rgba(20,20,35,0.95);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; padding: 10px 14px; font-size: 12px;
+    pointer-events: none; z-index: 200; backdrop-filter: blur(8px);
+    min-width: 150px;
+}
+#tooltip .name { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+#tooltip .senti { margin: 4px 0; padding: 2px 8px; border-radius: 4px; display: inline-block; font-size: 11px; }
+#tooltip .detail { color: rgba(255,255,255,0.4); font-size: 11px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div id="header">
+    <h1>俄乌冲突推文 — 情感增强实体关系图谱</h1>
+    <p>NER + Sentiment | 节点颜色反映情感倾向 (红=负面, 绿=正面, 灰=中性)</p>
+</div>
+
+<div id="stats">
+    14 个实体 | 10 条关系<br>
+    基于 227 条推文 (采样)
+</div>
+
+<div id="sentiment-legend">
+    <span>😡负面</span>
+    <div id="sentiment-bar"></div>
+    <span>😊正面</span>
+</div>
+
+<div id="legend">
+    <div class="item"><span class="dot" style="background:#4CAF50"></span> LOC 地点</div>
+    <div class="item"><span class="dot" style="background:#2196F3"></span> ORG 组织</div>
+    <div class="item"><span class="dot" style="background:#FF5722"></span> PER 人物</div>
+    <div class="item"><span class="dot" style="background:#9C27B0"></span> MISC 杂项</div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+const data = {"nodes": [{"id": "uss", "type": "LOC", "freq": 17, "avgSentiment": -0.65, "sentimentColor": "rgb(82,25,25)", "posCount": 0, "negCount": 8, "neutralCount": 9}, {"id": "ian", "type": "MISC", "freq": 16, "avgSentiment": -0.31, "sentimentColor": "rgb(39,12,12)", "posCount": 1, "negCount": 3, "neutralCount": 12}, {"id": "eli", "type": "PER", "freq": 9, "avgSentiment": -0.22, "sentimentColor": "rgb(28,8,8)", "posCount": 1, "negCount": 4, "neutralCount": 4}, {"id": "herson", "type": "LOC", "freq": 9, "avgSentiment": -0.33, "sentimentColor": "rgb(42,13,13)", "posCount": 0, "negCount": 2, "neutralCount": 7}, {"id": "za", "type": "PER", "freq": 6, "avgSentiment": 0.33, "sentimentColor": "rgb(13,209,13)", "posCount": 2, "negCount": 2, "neutralCount": 2}, {"id": "ma", "type": "LOC", "freq": 6, "avgSentiment": -0.5, "sentimentColor": "rgb(63,20,20)", "posCount": 0, "negCount": 3, "neutralCount": 3}, {"id": "lad", "type": "PER", "freq": 5, "avgSentiment": -0.2, "sentimentColor": "rgb(25,7,7)", "posCount": 0, "negCount": 1, "neutralCount": 4}, {"id": "donetsk", "type": "LOC", "freq": 5, "avgSentiment": 0.0, "sentimentColor": "rgb(0,200,0)", "posCount": 0, "negCount": 0, "neutralCount": 5}, {"id": "done", "type": "MISC", "freq": 4, "avgSentiment": 0.25, "sentimentColor": "rgb(10,206,10)", "posCount": 1, "negCount": 0, "neutralCount": 3}, {"id": "ry", "type": "LOC", "freq": 3, "avgSentiment": -1.0, "sentimentColor": "rgb(127,40,40)", "posCount": 0, "negCount": 3, "neutralCount": 0}, {"id": "im", "type": "PER", "freq": 3, "avgSentiment": 0.0, "sentimentColor": "rgb(0,200,0)", "posCount": 0, "negCount": 0, "neutralCount": 3}, {"id": "cha", "type": "PER", "freq": 3, "avgSentiment": 0.0, "sentimentColor": "rgb(0,200,0)", "posCount": 1, "negCount": 1, "neutralCount": 1}, {"id": "tsk", "type": "LOC", "freq": 3, "avgSentiment": 0.0, "sentimentColor": "rgb(0,200,0)", "posCount": 0, "negCount": 0, "neutralCount": 3}, {"id": "ivka", "type": "LOC", "freq": 3, "avgSentiment": 0.0, "sentimentColor": "rgb(0,200,0)", "posCount": 0, "negCount": 0, "neutralCount": 3}], "edges": [{"source": "eli", "target": "za", "weight": 5}, {"source": "im", "target": "lad", "weight": 3}, {"source": "ma", "target": "ry", "weight": 3}, {"source": "ry", "target": "uss", "weight": 3}, {"source": "ma", "target": "uss", "weight": 3}, {"source": "herson", "target": "ian", "weight": 2}, {"source": "cha", "target": "eli", "weight": 2}, {"source": "donetsk", "target": "ivka", "weight": 2}, {"source": "done", "target": "tsk", "weight": 2}, {"source": "done", "target": "ian", "weight": 2}], "typeColors": {"LOC": "#4CAF50", "ORG": "#2196F3", "PER": "#FF5722", "MISC": "#9C27B0"}};
+
+const width = window.innerWidth;
+const height = window.innerHeight;
+
+const svg = d3.select("body")
+    .append("svg")
+    .attr("width", width)
+    .attr("height", height)
+    .style("position", "fixed")
+    .style("top", 0)
+    .style("left", 0);
+
+const g = svg.append("g");
+
+svg.call(d3.zoom()
+    .scaleExtent([0.1, 8])
+    .on("zoom", (event) => g.attr("transform", event.transform))
+);
+
+const simulation = d3.forceSimulation(data.nodes)
+    .force("link", d3.forceLink(data.edges).id(function(d) { return d.id; }).distance(90).strength(0.3))
+    .force("charge", d3.forceManyBody().strength(-120))
+    .force("center", d3.forceCenter(width / 2, height / 2));
+
+const link = g.append("g")
+    .selectAll("line")
+    .data(data.edges)
+    .join("line")
+    .attr("stroke", "rgba(255,255,255,0.06)")
+    .attr("stroke-width", function(d) { return Math.min(Math.sqrt(d.weight) * 0.8, 3); });
+
+const node = g.append("g")
+    .selectAll("g")
+    .data(data.nodes)
+    .join("g")
+    .call(d3.drag()
+        .on("start", function(event, d) { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on("drag", function(event, d) { d.fx = event.x; d.fy = event.y; })
+        .on("end", function(event, d) { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; })
+    );
+
+node.append("circle")
+    .attr("r", function(d) { return 4 + Math.sqrt(d.freq) * 1.3; })
+    .attr("fill", function(d) { return d.sentimentColor || '#607D8B'; })
+    .attr("stroke", "rgba(255,255,255,0.15)")
+    .attr("stroke-width", 1)
+    .style("cursor", "pointer");
+
+node.append("text")
+    .text(function(d) { return d.id; })
+    .attr("dx", 9)
+    .attr("dy", 3)
+    .attr("font-size", function(d) { return 9 + Math.sqrt(d.freq) * 0.5; })
+    .attr("fill", "rgba(255,255,255,0.6)")
+    .style("pointer-events", "none");
+
+const tooltip = d3.select("#tooltip");
+
+node.on("mouseenter", function(event, d) {
+    link.attr("stroke", function(e) {
+        return (e.source.id === d.id || e.target.id === d.id) ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.03)";
+    }).attr("stroke-width", function(e) {
+        return (e.source.id === d.id || e.target.id === d.id) ? Math.min(Math.sqrt(e.weight) * 1.2, 4) : Math.min(Math.sqrt(e.weight) * 0.8, 3);
+    });
+    node.attr("opacity", function(n) {
+        if (n.id === d.id) return 1;
+        for (var i = 0; i < data.edges.length; i++) {
+            var e = data.edges[i];
+            if ((e.source.id === n.id || e.target.id === n.id) && (e.source.id === d.id || e.target.id === d.id)) return 1;
+        }
+        return 0.2;
+    });
+
+    var connections = 0;
+    for (var i = 0; i < data.edges.length; i++) {
+        var e = data.edges[i];
+        if (e.source.id === d.id || e.target.id === d.id) connections++;
+    }
+
+    var sentiLabel = d.avgSentiment > 0.5 ? '😊 正面' :
+                     d.avgSentiment > 0   ? '🙂 偏正面' :
+                     d.avgSentiment < -0.5 ? '😡 负面' :
+                     d.avgSentiment < 0   ? '😟 偏负面' : '😐 中性';
+    var sentiColor = d.avgSentiment > 0 ? '#4CAF50' : d.avgSentiment < 0 ? '#E53935' : '#9E9E9E';
+
+    tooltip.style("display", "block")
+        .style("left", (event.clientX + 15) + "px")
+        .style("top", (event.clientY - 10) + "px")
+        .html(
+            '<div class="name" style="color:' + (data.typeColors[d.type] || '#607D8B') + '">' + d.id + '</div>' +
+            '<div class="senti" style="background:' + sentiColor + '20;color:' + sentiColor + '">' + sentiLabel + ' (' + d.avgSentiment + ')</div>' +
+            '<div class="detail">' +
+            '类型: ' + d.type + '<br>' +
+            '出现: ' + d.freq + ' 次<br>' +
+            '正面: ' + d.posCount + ' 次, 负面: ' + d.negCount + ' 次<br>' +
+            '关联: ' + connections + ' 个实体' +
+            '</div>'
+        );
+})
+.on("mouseleave", function() {
+    link.attr("stroke", "rgba(255,255,255,0.06)")
+       .attr("stroke-width", function(d) { return Math.min(Math.sqrt(d.weight) * 0.8, 3); });
+    node.attr("opacity", 1);
+    tooltip.style("display", "none");
+});
+
+simulation.on("tick", function() {
+    link
+        .attr("x1", function(d) { return d.source.x; })
+        .attr("y1", function(d) { return d.source.y; })
+        .attr("x2", function(d) { return d.target.x; })
+        .attr("y2", function(d) { return d.target.y; });
+    node.attr("transform", function(d) { return "translate(" + d.x + "," + d.y + ")"; });
+});
+</script>
+</body>
+</html>

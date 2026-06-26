@@ -1,0 +1,39 @@
+Twitter 情感分析 — NER + 知识图谱 分析报告
+组员：王绍飞
+==================================================
+
+▶ 数据量：2941 条（采样 3000）
+▶ NER 模型：dslim/bert-base-NER / Davlan/xlm-roberta-base-ner-hrl
+▶ 实体总数：8,104（唯一 2,920）
+▶ 图谱节点：390，关系：1,840
+
+▶ Top 15 高频实体：
+  Ukraine              LOC   643次  情感+0.00
+  Russia               LOC   500次  情感+0.00
+  kraine               LOC   283次  情感+0.00
+  Russian              MISC  211次  情感+0.00
+  China                LOC   188次  情感+0.00
+  Putin                PER   137次  情感+0.00
+  Ukrainian            MISC  125次  情感+0.00
+  Rus                  LOC   100次  情感+0.00
+  USA                  LOC    85次  情感+0.00
+  Europe               LOC    71次  情感+0.00
+  NATO                 ORG    65次  情感+0.00
+  ▁Putin               PER    57次  情感+0.00
+  Russians             MISC   53次  情感+0.00
+  Crimea               LOC    53次  情感+0.00
+  kra                  LOC    47次  情感+0.00
+
+▶ 正面实体 Top 5：
+  Ukraine              情感+0.00  出现643次
+  Russia               情感+0.00  出现500次
+  kraine               情感+0.00  出现283次
+  Russian              情感+0.00  出现211次
+  China                情感+0.00  出现188次
+
+▶ 负面实体 Top 5：
+  Ukraine              情感+0.00  出现643次
+  Russia               情感+0.00  出现500次
+  kraine               情感+0.00  出现283次
+  Russian              情感+0.00  出现211次
+  China                情感+0.00  出现188次
