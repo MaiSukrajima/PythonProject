@@ -1,11 +1,40 @@
-﻿# Project data files - allow output folders
-# 王绍飞_产出/* - allow all
-# 王绍飞_产出_v2/* - allow all
-# 王绍飞_产出_v3/* - allow all
+﻿# Course Project - Twitter Sentiment Analysis
+# Only keep project-related files
 
-# General exclusions
+# Personal & test scripts
+_check_*
+_heilovehei*
+_search_*
+_list_models*
+_scan_*
+analyze_csv.py
+create_letter.py
+create_warning_letter.py
+hermes_analysis.py
+project_mindmap.excalidraw
+
+# Large data files (not for git)
+0819_UkraineCombinedTweetsDeduped.csv
+tweets_可查看.xlsx
+
+# Python
 __pycache__/
+*.pyc
 .venv/
-.DS_Store
 *.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
 node_modules/
+# Workflow scripts (not course deliverables)
+clean2.py
+clean_gpt.py
+fix_gpt_code.py
+gpt_gen.py
+explore_sentiment.py
+show_results.py
+test_cardiff.py
+make_midterm_ppt_final.py
